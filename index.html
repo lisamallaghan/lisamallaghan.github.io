@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Marian Haskins Tournament Tracker Pro</title>
+<style>
+body{font-family:system-ui;margin:0;background:#eef2f5}
+header{background:#111;color:#fff;padding:12px;text-align:center;position:sticky;top:0;z-index:10}
+.tabs{display:flex}
+.tab{flex:1;padding:12px;border:none;font-size:16px}
+.active{font-weight:bold}
+.page{display:none;padding:10px}
+.show{display:block}
+.card{background:#fff;border-radius:12px;padding:10px;margin:8px 0;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.fixture.done{background:#e8ffe8}
+.fixture-header{display:flex;justify-content:space-between;font-size:13px;color:#555}
+.teams{font-weight:700;margin:6px 0}
+.score{display:flex;justify-content:center;gap:8px}
+input{width:65px;padding:8px;font-size:20px;text-align:center}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid #ddd;padding:6px;font-size:12px}
+.qual{background:#d9fdd3}
+.playoff{background:#fff3c4}
+.footerbox{background:#fff;border-radius:12px;padding:10px;margin-top:10px}
+button{padding:10px}
+</style>
+</head>
+<body>
+<header><h2>Marian Haskins Memorial Tournament 2026</h2></header>
+
+<div class="tabs">
+<button class="tab active" onclick="showPage('girls',this)">Girls</button>
+<button class="tab" onclick="showPage('boys',this)">Boys</button>
+<button class="tab" onclick="showPage('standings',this)">Standings</button>
+</div>
+
+<div id="girls" class="page show"></div>
+<div id="boys" class="page"></div>
+<div id="standings" class="page"></div>
+
+<script>
+const GT=["St Mary's","Straw","Moneyneena","Gaelscoil","Cullion"];
+const BT=["St Mary's","Straw","Moneyneena","Gaelscoil","Cullion","Tobermore"];
+
+const GF=[["09:30","R1","Pitch 1","St Mary's","Straw"],["09:30","R1","Pitch 2","Moneyneena","Gaelscoil"],["09:50","R2","Pitch 1","St Mary's","Moneyneena"],["09:50","R2","Pitch 2","Gaelscoil","Cullion"],["10:10","R3","Pitch 1","Straw","Gaelscoil"],["10:10","R3","Pitch 2","Moneyneena","Cullion"],["10:30","R4","Pitch 1","St Mary's","Cullion"],["10:30","R4","Pitch 2","Straw","Moneyneena"],["10:50","R5","Pitch 1","St Mary's","Gaelscoil"],["10:50","R5","Pitch 2","Straw","Cullion"]];
+
+const BF=[["09:30","R1","Pitch 3","St Mary's","Tobermore"],["09:30","R1","Pitch 4","Straw","Cullion"],["09:30","R1","Pitch 5","Moneyneena","Gaelscoil"],["09:50","R2","Pitch 3","St Mary's","Cullion"],["09:50","R2","Pitch 4","Tobermore","Gaelscoil"],["09:50","R2","Pitch 5","Straw","Moneyneena"],["10:10","R3","Pitch 3","St Mary's","Gaelscoil"],["10:10","R3","Pitch 4","Cullion","Moneyneena"],["10:10","R3","Pitch 5","Tobermore","Straw"],["10:30","R4","Pitch 3","St Mary's","Moneyneena"],["10:30","R4","Pitch 4","Gaelscoil","Straw"],["10:30","R4","Pitch 5","Cullion","Tobermore"],["10:50","R5","Pitch 3","St Mary's","Straw"],["10:50","R5","Pitch 4","Moneyneena","Tobermore"],["10:50","R5","Pitch 5","Gaelscoil","Cullion"]];
+
+function save(k,v){localStorage.setItem(k,v);renderAll();}
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));
+ document.getElementById(id).classList.add('show');
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
+}
+function fixtureHTML(arr,prefix){
+ let h='<button onclick="resetScores()">Reset All Scores</button>';
+ arr.forEach((f,i)=>{
+ let hs=localStorage.getItem(prefix+i+'h')||'';
+ let as=localStorage.getItem(prefix+i+'a')||'';
+ let done=hs!==''&&as!==''?' done':'';
+ h+=`<div class="card fixture${done}">
+ <div class="fixture-header"><span>${f[1]} • ${f[0]}</span><span>${f[2]}</span></div>
+ <div class="teams">${f[3]} v ${f[4]}</div>
+ <div class="score">
+ <input type="number" min="0" value="${hs}" onchange="save('${prefix+i}h',this.value)">
+ <strong>-</strong>
+ <input type="number" min="0" value="${as}" onchange="save('${prefix+i}a',this.value)">
+ </div></div>`;
+ });
+ return h;
+}
+function table(teams,fix,prefix){
+ let t={}; teams.forEach(x=>t[x]={T:x,P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0});
+ fix.forEach((f,i)=>{
+ let h=localStorage.getItem(prefix+i+'h'),a=localStorage.getItem(prefix+i+'a');
+ if(h===''||a===''||h==null||a==null)return;
+ h=+h;a=+a;
+ let H=t[f[3]],A=t[f[4]];
+ H.P++;A.P++;H.GF+=h;H.GA+=a;A.GF+=a;A.GA+=h;
+ if(h>a){H.W++;H.Pts+=3;A.L++;}
+ else if(a>h){A.W++;A.Pts+=3;H.L++;}
+ else{H.D++;A.D++;H.Pts++;A.Pts++;}
+ });
+ return Object.values(t).map(x=>({...x,GD:x.GF-x.GA})).sort((a,b)=>b.Pts-a.Pts||b.GD-a.GD||b.GF-a.GF);
+}
+function standingsHTML(title,teams,fix,prefix,boys){
+ let s=table(teams,fix,prefix);
+ let h=`<div class='card'><h3>${title}</h3><table><tr><th>Pos</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>`;
+ s.forEach((r,i)=>{
+ let c=i<2?'qual':i<4?'playoff':'';
+ h+=`<tr class='${c}'><td>${i+1}</td><td>${r.T}</td><td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GD}</td><td>${r.Pts}</td></tr>`;
+ });
+ h+='</table></div>';
+ if(s.length>3){
+ h+=`<div class='footerbox'><b>Final:</b> ${s[0].T} v ${s[1].T}<br><b>3rd/4th:</b> ${s[2].T} v ${s[3].T}`;
+ if(boys)h+=`<br><b>5th/6th:</b> ${s[4].T} v ${s[5].T}`;
+ h+='</div>';
+ }
+ return h;
+}
+function resetScores(){if(confirm('Clear all results?')){localStorage.clear();renderAll();}}
+function renderAll(){
+ document.getElementById('girls').innerHTML=fixtureHTML(GF,'g');
+ document.getElementById('boys').innerHTML=fixtureHTML(BF,'b');
+ document.getElementById('standings').innerHTML=
+ standingsHTML('Girls League',GT,GF,'g',false)+
+ standingsHTML('Boys League',BT,BF,'b',true);
+}
+renderAll();
+</script>
+</body>
+</html>
